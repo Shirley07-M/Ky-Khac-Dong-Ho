@@ -60,4 +60,14 @@ public class BookController : MonoBehaviour
             bookImageDisplay.sprite = pages[currentPageIndex];
         }
     }
+    // Hàm gọi khi ấn nút dấu X để đóng sách
+    public void CloseBook()
+    {
+        // Ẩn đối tượng chứa toàn bộ trang sách đi
+        if (bookImageDisplay != null)
+        {
+            // Nếu bạn gán BookDisplay làm cha của cụm nút, dòng này sẽ ẩn sạch cả cụm
+            bookImageDisplay.gameObject.SetActive(false);
+        }
+    }
 }
