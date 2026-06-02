@@ -1,52 +1,37 @@
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.EventSystems;
 
-public class UISwipeController : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+public class UISwipeController : MonoBehaviour, IDragHandler, IEndDragHandler
 {
+    [Header("--- Kết Nối Hệ Thống ---")]
+    public PanelManager panelManager; // Kéo _GameController vào đây
+
     [Header("--- Cấu Hình Vuốt ---")]
-    [Tooltip("Độ dài tối thiểu của cú vuốt để tính là thành công (pixel)")]
+    [Tooltip("Khoảng cách vuốt tối thiểu để hệ thống nhận diện (đơn vị pixel)")]
     public float swipeThreshold = 50f;
 
-    [Header("--- Sự Kiện Kích Hoạt Khi Vuốt ---")]
-    // Sự kiện xảy ra khi vuốt từ phải sang trái
-    public UnityEvent onSwipeLeft;
-
-    // Sự kiện xảy ra khi vuốt từ trái sang phải
-    public UnityEvent onSwipeRight;
-
-    private Vector2 startTouchPosition;
-    private Vector2 endTouchPosition;
-
-    // Bắt tọa độ khi bắt đầu ấn chuột/chạm tay vào bảng này
-    public void OnPointerDown(PointerEventData eventData)
+    public void OnDrag(PointerEventData eventData)
     {
-        startTouchPosition = eventData.position;
+        // Hàm này bắt buộc phải có để Unity nhận diện sự kiện kéo chuột/tay
     }
 
-    // Bắt tọa độ khi buông tay ra khỏi bảng này
-    public void OnPointerUp(PointerEventData eventData)
+    public void OnEndDrag(PointerEventData eventData)
     {
-        endTouchPosition = eventData.position;
-        DetectSwipe();
-    }
+        // Tính toán khoảng cách chênh lệch giữa điểm bắt đầu và điểm thả ra
+        Vector2 dragDelta = eventData.pressPosition - eventData.position;
 
-    private void DetectSwipe()
-    {
-        float swipeDistanceX = endTouchPosition.x - startTouchPosition.x;
-
-        // Nếu cú vuốt đủ dài
-        if (Mathf.Abs(swipeDistanceX) > swipeThreshold)
+        // Kiểm tra xem người chơi vuốt theo chiều ngang (trái/phải) có đủ mạnh không
+        if (Mathf.Abs(dragDelta.x) > swipeThreshold && Mathf.Abs(dragDelta.x) > Mathf.Abs(dragDelta.y))
         {
-            if (swipeDistanceX < 0)
+            if (dragDelta.x > 0)
             {
-                // Gọi các hàm được cài đặt ở mục On Swipe Left
-                onSwipeLeft?.Invoke();
+                // Người chơi vuốt từ PHẢI sang TRÁI -> Xem trang tiếp theo (Mẹt màu 2)
+                if (panelManager != null) panelManager.SwitchToColorPalette2();
             }
-            else if (swipeDistanceX > 0)
+            else
             {
-                // Gọi các hàm được cài đặt ở mục On Swipe Right
-                onSwipeRight?.Invoke();
+                // Người chơi vuốt từ TRÁI sang PHẢI -> Quay lại trang cũ (Mẹt màu 1)
+                if (panelManager != null) panelManager.SwitchToColorPalette1();
             }
         }
     }
