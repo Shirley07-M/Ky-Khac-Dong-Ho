@@ -14,18 +14,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::QuestWaveData
   waveName: "Nhi\u1EC7m v\u1EE5 tu\u1EA7n 1"
   quests:
+  - artSprite: {fileID: -271860850117264577, guid: fedaeecf178ffc941beebe4fb539c713, type: 3}
+    artName: i8ikk
+    rewardMoney: 777
+    originalArtID: -40
+    artStars: 4
+    colorsNeeded:
+    - {r: 0, g: 0, b: 0, a: 0}
+    - {r: 0, g: 0, b: 0, a: 0}
+    - {r: 0, g: 0, b: 0, a: 0}
+    colorStars: 0000000000000000000000000000000000000000
   - artSprite: {fileID: 0}
     artName: 
     rewardMoney: 0
     originalArtID: 0
-    artStars: 0
-    colorsNeeded: []
-    colorStars: 
-  - artSprite: {fileID: 0}
-    artName: 
-    rewardMoney: 0
-    originalArtID: 0
-    artStars: 0
+    artStars: 1
     colorsNeeded: []
     colorStars: 
   - artSprite: {fileID: 0}

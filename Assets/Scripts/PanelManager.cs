@@ -59,6 +59,10 @@ public class PanelManager : MonoBehaviour
     public float sleepDuration = 1f;
     private bool isTransitioning = false;
 
+
+
+    private int pendingWaveIndex = 0;
+
     void Start()
     {
         ShowOnlyPanel(roomPanel);
@@ -148,26 +152,22 @@ public class PanelManager : MonoBehaviour
 
     private void SwitchToNextQuestWave()
     {
-        currentWaveIndex++;
+        // 🌟 TÍNH TOÁN TRƯỚC INDEX CỦA WAVE TIẾP THEO
+        pendingWaveIndex = currentWaveIndex + 1;
 
-        if (currentWaveIndex < allQuestWaves.Length)
+        if (pendingWaveIndex < allQuestWaves.Length)
         {
+            // Trả lại trạng thái chưa nhận đơn cho đợt mới
             hasAcceptedOrder = false;
-            pendingDays = 2;
+            pendingDays = 2; // Bạn có thể đổi thành số ngày chờ của Wave mới nếu có cấu hình
             currentDeadline = 8;
 
+            // Hiện lại chữ "NHẬN ĐƠN Còn 2 ngày" để làm nút bấm quyết định
             if (pendingTextObj != null) pendingTextObj.SetActive(true);
             if (deadlineTextObj != null) deadlineTextObj.SetActive(false);
 
             UpdatePendingUI();
-            UpdateDeadlineUI();
-
-            UpdateQuestListWithWave(currentWaveIndex);
-            Debug.Log("Đã chuyển sang đợt tranh mới từ ScriptableObject: " + allQuestWaves[currentWaveIndex].waveName);
-        }
-        else
-        {
-            Debug.Log("Bạn đã hoàn thành toàn bộ các đợt tranh!");
+            UpdateDeadlineUI();  
         }
     }
 
@@ -207,13 +207,33 @@ public class PanelManager : MonoBehaviour
         {
             pendingDays--;
             UpdatePendingUI();
-            if (pendingDays <= 0) SwitchToNextQuestWave();
+            if (pendingDays <= 0)
+            {
+                SwitchToNextQuestWave();
+
+                // 🌟 ÉP HIỂN THỊ LẠI NÚT NHẬN ĐƠN 2 NGÀY
+                hasAcceptedOrder = false;
+                pendingDays = 2;
+                if (pendingTextObj != null) pendingTextObj.SetActive(true);
+                if (deadlineTextObj != null) deadlineTextObj.SetActive(false);
+                UpdatePendingUI();
+            }
         }
         else if (hasAcceptedOrder && currentDeadline > 0)
         {
             currentDeadline--;
             UpdateDeadlineUI();
-            if (currentDeadline <= 0) SwitchToNextQuestWave();
+            if (currentDeadline <= 0)
+            {
+                SwitchToNextQuestWave();
+
+                // 🌟 ÉP HIỂN THỊ LẠI NÚT NHẬN ĐƠN 2 NGÀY
+                hasAcceptedOrder = false;
+                pendingDays = 2;
+                if (pendingTextObj != null) pendingTextObj.SetActive(true);
+                if (deadlineTextObj != null) deadlineTextObj.SetActive(false);
+                UpdatePendingUI();
+            }
         }
 
         ShowOnlyPanel(roomPanel);
@@ -234,6 +254,11 @@ public class PanelManager : MonoBehaviour
 
     private void UpdatePendingUI() { if (pendingTextComponent != null) pendingTextComponent.text = "NHẬN ĐƠN\nCòn " + pendingDays + " ngày"; }
     private void UpdateDeadlineUI() { if (deadlineTextComponent != null) deadlineTextComponent.text = currentDeadline + " NGÀY"; }
+
+    // hàm này để nó lấy ID từ ScriptableObject đang chạy
+    // ====================================================================
+    // 🖼️ KHU VỰC ĐIỀU KHIỂN PHÓNG TO TRANH NGÀY/ĐÊM
+    // ====================================================================
 
     // hàm này để nó lấy ID từ ScriptableObject đang chạy
     public void OpenBigArt(int slotIndex)
@@ -258,6 +283,11 @@ public class PanelManager : MonoBehaviour
 
     public void CloseBigArt() { if (bigArtViewerPanel != null) bigArtViewerPanel.SetActive(false); }
 
+
+    // ====================================================================
+    // 🗂️ KHU VỰC QUẢN LÝ BẬT/TẮT CÁC PANELS CHÍNH
+    // ====================================================================
+
     public void ShowOnlyPanel(GameObject targetPanel)
     {
         if (targetPanel == null) return;
@@ -269,7 +299,11 @@ public class PanelManager : MonoBehaviour
 
     public void OpenPanelPopup(GameObject targetPanel) => targetPanel?.SetActive(true);
     public void ClosePanelPopup(GameObject targetPanel) => targetPanel?.SetActive(false);
-    // ---- DÁN ĐOẠN NÀY VÀO TRONG FILE PANELMANAGER.CS (DƯỚI ĐÁY FILE) ----
+
+
+    // ====================================================================
+    // 🎨 KHU VỰC ĐIỀU KHIỂN LẬT TRANG MÀU (MẸT MÀU) DÀNH CHO SWIPE
+    // ====================================================================
 
     /// <summary>
     /// Hàm chuyển sang trang màu số 2 (Mẹt màu số 2)
@@ -296,4 +330,45 @@ public class PanelManager : MonoBehaviour
             Debug.Log("Đã quay lại Mẹt màu trang 1");
         }
     }
-}
+
+
+    // ====================================================================
+    // 🌟 KHU VỰC XÁC NHẬN NHẬN ĐƠN MỚI KHI HẾT ĐỢT (2 NGÀY / 8 NGÀY)
+    // ====================================================================
+
+    /// <summary>
+    /// Hàm mới xử lý khi người chơi click vào nút NHẬN ĐƠN.
+    /// Nếu hết đợt, bấm vào mới chính thức hồi lại nút nhận đơn và lật sớ sang nhiệm vụ mới!
+    /// </summary>
+    public void ConfirmAcceptNextQuests()
+    {
+        // Kiểm tra xem có phải đang ở trạng thái chờ đổi sang Wave mới không
+        if (pendingWaveIndex > currentWaveIndex && pendingWaveIndex < allQuestWaves.Length)
+        {
+            // 1. Chính thức cập nhật chỉ số Wave hiện tại sang Wave mới
+            currentWaveIndex = pendingWaveIndex;
+
+            // 2. Cập nhật lại toàn bộ nội dung (Ảnh, Tên, Tiền, Sao) của đợt mới lên sớ
+            UpdateQuestListWithWave(currentWaveIndex);
+
+            // 3. ĐƯA PHẦN ĐẾM NGƯỢC VỀ TRẠNG THÁI BAN ĐẦU CỦA WAVE MỚI
+            hasAcceptedOrder = false;
+            pendingDays = 2;
+            currentDeadline = 8;
+
+            // Bật lại chữ "NHẬN ĐƠN Còn 2 ngày" và ẩn chữ "8 NGÀY" của đợt cũ đi
+            if (pendingTextObj != null) pendingTextObj.SetActive(true);
+            if (deadlineTextObj != null) deadlineTextObj.SetActive(false);
+
+            UpdatePendingUI();
+            UpdateDeadlineUI();
+
+            Debug.Log("Đã lật sớ sang đợt tranh mới và hồi lại nút Nhận Đơn thành công!");
+        }
+        else
+        {
+            // Nếu đang trong đợt chơi bình thường, bấm vào để kích hoạt nhận đơn đếm ngược 8 ngày
+            ClickAcceptOrder();
+        }
+    }
+} 
